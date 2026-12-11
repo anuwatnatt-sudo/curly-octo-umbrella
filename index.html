@@ -40,7 +40,7 @@ body{font-family:'Kanit',sans-serif;background:var(--brand-bg);color:#222}
 <div class="container">
 <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-2">Chat-to-Pack System</span>
 <h1 class="fw-bold mb-2">DANAI หมูปิ้งพรีออเดอร์</h1>
-<p class="small opacity-90 mb-3">สั่งล่วงหน้า แยกส่งตามสำนักงาน/แผนก ย่างสดใหม่ ไม่ต้องยืนรอคิว!</p>
+<p class="small opacity-90 mb-3">สั่งล่วงหน้า แยกส่งตามบ้าน/สำนักงาน ย่างสดใหม่ ไม่ต้องยืนรอคิว!</p>
 <a href="#order-section" class="btn btn-brand btn-lg px-4 py-2 rounded-pill shadow"><i class="bi bi-cart-plus me-1"></i>สั่งอาหารล่วงหน้า</a>
 </div></section>
 
@@ -59,7 +59,7 @@ body{font-family:'Kanit',sans-serif;background:var(--brand-bg);color:#222}
 </div>
 <form id="preorderForm">
 <div class="row g-2">
-<div class="col-md-6"><label class="fw-bold small">ชื่อผู้สั่ง/ผู้รับ</label><input type="text" class="form-control" id="custName" placeholder="เช่น พี่เมย์ / คุณโอ" required></div>
+<div class="col-md-6"><label class="fw-bold small">ชื่อผู้สั่ง / ผู้รับ</label><input type="text" class="form-control" id="custName" placeholder="เช่น พี่เมย์ / คุณโอ" required></div>
 <div class="col-md-6"><label class="fw-bold small">เบอร์โทรศัพท์</label><input type="tel" class="form-control" id="custPhone" placeholder="08X-XXX-XXXX" required></div>
 
 <div class="col-4"><label class="fw-bold small">หมูปิ้ง (10.-)</label><input type="number" class="form-control qty-input" id="qtyPork" min="0" placeholder="0"></div>
@@ -69,14 +69,20 @@ body{font-family:'Kanit',sans-serif;background:var(--brand-bg);color:#222}
 <div class="col-md-6"><label class="fw-bold small text-danger">เวลานัดรับ (เริ่ม 08:00)</label><input type="time" class="form-control" id="pickupTime" value="08:00" required></div>
 <div class="col-md-6"><label class="fw-bold small">จุดรับสินค้า</label>
 <select class="form-select" id="officeLocation">
+<option value="จัดส่งตามที่อยู่ (หมู่บ้าน / บ้านเลขที่)">จัดส่งตามที่อยู่ (หมู่บ้าน / บ้านเลขที่)</option>
 <option value="สำนักงาน 1">สำนักงาน 1</option>
 <option value="สำนักงาน 2">สำนักงาน 2</option>
 <option value="สำนักงาน 3">สำนักงาน 3</option>
-<option value="มารับเองที่ร้าน (LP Mansion พหล 44)">มารับเองที่หน้าร้าน (LP Mansion พหล 44)</option>
+<option value="มารับเองที่หน้าร้าน (LP Mansion พหล 44)">มารับเองที่หน้าร้าน (LP Mansion พหล 44)</option>
 </select></div>
 
 <div class="col-12">
-    <label class="fw-bold small">รายละเอียดจัดชุดแยกถุง</label>
+    <label class="fw-bold small">ที่อยู่จัดส่ง <span class="text-muted fw-normal">(บ้านเลขที่ / ซอย / อาคาร / จุดสังเกต)</span></label>
+    <input type="text" class="form-control" id="custAddress" placeholder="เช่น บ้านเลขที่ 99/12 ซอย 3 หรือ ชื่ออาคาร/ชั้น">
+</div>
+
+<div class="col-12">
+    <label class="fw-bold small">รายละเอียดจัดชุดแยกถุง <span class="text-success fw-normal">(พิมพ์หลายชุดระบบรวมราคาให้)</span></label>
     <textarea class="form-control" id="note" rows="3" placeholder="เช่น&#10;พี่โอ หมู 3 เหนียว 1&#10;น้ำตาล หมู 3 เหนียว 1"></textarea>
 </div>
 
@@ -129,6 +135,7 @@ function calcTotal() {
     const noteText = noteEl ? noteEl.value : '';
     if (total === 0 && noteText.trim() !== '') {
         let notePork = 0, noteRice = 0, noteSet = 0;
+
         const porkMatches = noteText.match(/(?:หมูปิ้ง|หมู)\s*[:=-]?\s*(\d+)/g) || [];
         porkMatches.forEach(item => {
             const num = item.match(/(\d+)/);
@@ -149,7 +156,15 @@ function calcTotal() {
 
         total = (notePork * 10) + (noteRice * 10) + (noteSet * 50);
         if (sourceLabel) {
-            sourceLabel.innerText = total > 0 ? '(คำนวณจากรายการแยกถุง)' : '';
+            if (total > 0) {
+                let summaryParts = [];
+                if (notePork > 0) summaryParts.push(`หมู ${notePork}`);
+                if (noteRice > 0) summaryParts.push(`เหนียว ${noteRice}`);
+                if (noteSet > 0) summaryParts.push(`ชุดรวม ${noteSet}`);
+                sourceLabel.innerText = `(รวมจากแยกถุง: ${summaryParts.join(', ')})`;
+            } else {
+                sourceLabel.innerText = '';
+            }
         }
     } else if (sourceLabel) {
         sourceLabel.innerText = '';
@@ -171,6 +186,8 @@ document.addEventListener('DOMContentLoaded', function() {
         noteEl.addEventListener('input', calcTotal);
         noteEl.addEventListener('change', calcTotal);
         noteEl.addEventListener('keyup', calcTotal);
+        noteEl.addEventListener('compositionend', calcTotal);
+        noteEl.addEventListener('blur', calcTotal);
     }
 });
 
@@ -201,6 +218,7 @@ document.getElementById('preorderForm').addEventListener('submit', function(e) {
     const st = parseInt(document.getElementById('qtySet').value) || 0;
     const tm = document.getElementById('pickupTime').value;
     const lc = document.getElementById('officeLocation').value;
+    const addr = document.getElementById('custAddress').value.trim();
     const rawNote = document.getElementById('note').value.trim();
 
     if (totalVal <= 0 && rawNote === '') {
@@ -208,7 +226,10 @@ document.getElementById('preorderForm').addEventListener('submit', function(e) {
         return;
     }
 
-    let txt = `🍡 สั่งซื้อ DANAI หมูปิ้ง (Pre-Order)\n-------------------------\n👤 ผู้สั่ง: ${n}\n📞 เบอร์โทร: ${p}\n\n📦 รายการสั่งซื้อ:\n`;
+    let txt = `🍡 สั่งซื้อ DANAI หมูปิ้ง (Pre-Order)\n-------------------------\n👤 ผู้สั่ง: ${n}\n📞 เบอร์โทร: ${p}\n`;
+    if (addr !== '') txt += `🏠 ที่อยู่จัดส่ง: ${addr}\n`;
+    txt += `\n📦 รายการสั่งซื้อ:\n`;
+
     if (pk > 0) txt += `- หมูปิ้ง: ${pk} ไม้\n`;
     if (rc > 0) txt += `- ข้าวเหนียว: ${rc} ห่อ\n`;
     if (st > 0) txt += `- ชุดรวม: ${st} ชุด\n`;
